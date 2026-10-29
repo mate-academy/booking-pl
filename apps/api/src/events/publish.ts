@@ -1,6 +1,6 @@
 import type { Db } from "../db";
 
-export type EventType = "booking.created";
+export type EventType = "booking.created" | "booking.cancelled";
 
 /** Publikuje zdarzenie w outbox. Serwis powiadomień odbiera je stamtąd. */
 export function eventPublisher(db: Db) {
