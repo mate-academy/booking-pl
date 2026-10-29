@@ -19,16 +19,17 @@ afterAll(async () => {
 
 it("anulowanie zwraca środki i aktualizuje status", async () => {
   const booking = await seedBooking(db, { policy: "flexible", checkInInDays: 10 });
-  await cancellationService(db, payLinkStub).cancelBooking(booking.id);
+  await cancellationService(db, payLinkStub()).cancelBooking(booking.id);
   const updated = await db.bookings.findById(booking.id);
   expect(updated.status).toBe("refunded");
 });
 
 it("zwrot kwoty w jednostkach drobnych, klucz idempotencji z rezerwacji", async () => {
   const booking = await seedBooking(db, { policy: "strict", checkInInDays: 10 });
-  const create = jest.spyOn(payLinkStub.refunds, "create");
+  const payLink = payLinkStub();
+  const create = jest.spyOn(payLink.refunds, "create");
 
-  await cancellationService(db, payLinkStub).cancelBooking(booking.id);
+  await cancellationService(db, payLink).cancelBooking(booking.id);
 
   expect(create).toHaveBeenCalledWith({
     paymentId: booking.paymentId,
@@ -38,25 +39,24 @@ it("zwrot kwoty w jednostkach drobnych, klucz idempotencji z rezerwacji", async 
   const updated = await db.bookings.findById(booking.id);
   expect(updated.refundAmountMinor).toBe(booking.accommodationMinor / 2);
   expect(updated.refundId).toBe(`rf_cancel-${booking.id}`);
-  create.mockRestore();
 });
 
 it("bez zwrotu: status cancelled, PayLink nie jest wywoływany", async () => {
   const booking = await seedBooking(db, { policy: "strict", checkInInDays: 3 });
-  const create = jest.spyOn(payLinkStub.refunds, "create");
+  const payLink = payLinkStub();
+  const create = jest.spyOn(payLink.refunds, "create");
 
-  await cancellationService(db, payLinkStub).cancelBooking(booking.id);
+  await cancellationService(db, payLink).cancelBooking(booking.id);
 
   expect(create).not.toHaveBeenCalled();
   const updated = await db.bookings.findById(booking.id);
   expect(updated.status).toBe("cancelled");
   expect(updated.refundAmountMinor).toBe(0);
-  create.mockRestore();
 });
 
 it("ponowne anulowanie jest odrzucane", async () => {
   const booking = await seedBooking(db, { policy: "flexible", checkInInDays: 10 });
-  const service = cancellationService(db, payLinkStub);
+  const service = cancellationService(db, payLinkStub());
   await service.cancelBooking(booking.id);
 
   await expect(service.cancelBooking(booking.id)).rejects.toBeInstanceOf(ConflictError);
