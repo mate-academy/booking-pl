@@ -1,0 +1,12 @@
+{
+  "name": "PayLink API 5xx rate > 2% w ciągu 5 min",
+  "type": "query alert",
+  "query": "sum(last_5m):( sum:trace.http.request.errors{service:booking-api,peer.service:paylink,env:prod}.as_count() / sum:trace.http.request.hits{service:booking-api,peer.service:paylink,env:prod}.as_count() ) * 100 > 2",
+  "message": "Udział 5xx w wywołaniach PayLink przekroczył 2% w ciągu 5 min. @slack-booking-alerts",
+  "tags": ["team:booking", "service:booking-api"],
+  "options": {
+    "thresholds": { "critical": 2 },
+    "notify_no_data": false,
+    "require_full_window": false
+  }
+}
