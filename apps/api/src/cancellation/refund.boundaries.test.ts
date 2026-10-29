@@ -29,12 +29,41 @@ describe.each([
   ["strict", "Kyiv", kyiv, "2026-09-27T13:00:00Z", "6 dni 23 godz.", 0],
   ["strict", "New York", newYork, "2026-09-27T19:00:00Z", "7 dni 1 godz.", 0.5],
   ["strict", "New York", newYork, "2026-09-27T21:00:00Z", "6 dni 23 godz.", 0],
+  ["moderate", "Kyiv", kyiv, "2026-10-02T11:00:00Z", "49 godz.", 1],
+  ["moderate", "Kyiv", kyiv, "2026-10-02T13:00:00Z", "47 godz.", 0.5],
+  ["moderate", "Kyiv", kyiv, "2026-10-04T11:00:00Z", "1 godz.", 0.5],
+  ["moderate", "Kyiv", kyiv, "2026-10-04T13:00:00Z", "−1 godz. (po przyjeździe)", 0],
+  ["moderate", "New York", newYork, "2026-10-02T19:00:00Z", "49 godz.", 1],
+  ["moderate", "New York", newYork, "2026-10-02T21:00:00Z", "47 godz.", 0.5],
+  ["moderate", "New York", newYork, "2026-10-04T21:00:00Z", "−1 godz. (po przyjeździe)", 0],
 ] as const)("%s, %s", (policy, _city, prop, cancelledAtIso, before, share) => {
   it(`anulowano ${cancelledAtIso}, do przyjazdu ${before} → udział ${share}`, () => {
     const booking = makeBooking({ policy, checkInDate: "2026-10-04", accommodationMinor: 840000 });
     const decision = calculateRefund(booking, prop, new Date(cancelledAtIso));
     expect(decision).toEqual({ share, amountMinor: 840000 * share });
   });
+});
+
+// „Co najmniej N godz. wcześniej”: dokładnie na granicy zwrot nadal obowiązuje.
+it.each([
+  ["flexible", "2026-10-03T12:00:00Z", "24 godz.", 1],
+  ["moderate", "2026-10-02T12:00:00Z", "48 godz.", 1],
+  ["strict", "2026-09-27T12:00:00Z", "7 dni", 0.5],
+] as const)("%s, Kyiv: dokładnie na granicy (anulowano %s, do przyjazdu %s) → udział %s", (policy, cancelledAtIso, _before, share) => {
+  const booking = makeBooking({ policy, checkInDate: "2026-10-04", accommodationMinor: 840000 });
+  expect(calculateRefund(booking, kyiv, new Date(cancelledAtIso)).share).toBe(share);
+});
+
+it("moderate: anulowanie 45,5 godz. przed przyjazdem → 50%, 4 200,00 zł", () => {
+  const booking = makeBooking({
+    policy: "moderate",
+    checkInDate: "2026-10-04",
+    accommodationMinor: 840000,
+    serviceFeeMinor: 105000,
+  });
+  // przyjazd 04.10 o 15:00 czasu kijowskiego (12:00 UTC)
+  const decision = calculateRefund(booking, kyiv, new Date("2026-10-02T14:30:00Z"));
+  expect(decision).toEqual({ share: 0.5, amountMinor: 420000 });
 });
 
 it("opłata serwisowa nie jest zwracana: udział liczy się tylko od kosztu pobytu", () => {
