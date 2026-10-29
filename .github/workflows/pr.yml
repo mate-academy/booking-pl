@@ -1,5 +1,6 @@
 # Obowiązkowe sprawdzenia PR. W branch protection dla main required:
-# typecheck, lint, unit, integration, 1 approve od recenzenta.
+# typecheck, lint, unit, integration, acceptance, 1 approve od recenzenta
+# i obowiązkowe review od code owners (.github/CODEOWNERS).
 name: pr
 
 on:
@@ -43,3 +44,13 @@ jobs:
       - run: npm ci
       # Testcontainers używa Dockera runnera
       - run: npm run test:integration
+
+  # Bez warunku if:, bo job pominięty przez warunek może mieć status sukcesu i nie blokować scalenia.
+  acceptance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run test:acceptance
