@@ -58,3 +58,13 @@ Przed pierwszym lokalnym e2e: `npx playwright install chromium`.
 CI: `.github/workflows/pr.yml`. Branch protection dla `main` (ustawiany w GitHub): obowiązkowe sprawdzenia `typecheck`, `lint`, `unit`, `integration` i 1 approve. Nocny e2e (`e2e-nightly.yml`) nie wchodzi do bramki.
 
 Monitoring produkcji: Sentry (nieobsłużone wyjątki API, włącza go zmienna `SENTRY_DSN`) i Datadog (`ops/datadog`).
+
+## Różnice względem tekstu kursu
+
+Ta gałąź dodaje do powyższych sprawdzeń test akceptacyjny (`npm run test:acceptance`, wymaga Dockera), obowiązkowy job `acceptance` w `pr.yml`, hooki Claude Code i CODEOWNERS. Repozytorium odtwarza treść studium przypadku i teorii 2. Miejsca, w których kod różni się od tekstu kursu:
+
+- `npm run typecheck` na tej gałęzi jest czerwony. Stub PayLink z teorii 2 zwraca `refundStatus` typu `string`, a typ odpowiedzi `refunds.create` w kliencie zna tylko `"succeeded"`. Dlatego test akceptacyjny i testy integracyjne padają na TS2345, a job `typecheck` i hook Stop są czerwone. Napraw typ klienta razem z warunkiem 5. Stuba nie zmieniaj.
+- Stary test integracyjny „anulowanie zwraca środki i aktualizuje status” z nowym stubem zostaje zielony. `cancelBooking` nie sprawdza statusu zwrotu i ustawia `refunded` przy każdej odpowiedzi PayLink. Czerwony jest tylko test akceptacyjny.
+- `calculateRefund` przyjmuje `property: Pick<Property, "timezone" | "checkInTime">`, a we fragmencie studium przypadku jest `Property`. Test granic przekazuje obiekt z dwoma polami, a z pełnym `Property` typecheck jest czerwony.
+- e2e (`e2e/tests/cancellation.spec.ts`) obejmuje flexible i strict, bez moderate. To testy QA, PR agenta ich nie zmieniał, a tabela studium przypadku mówi „dla każdych zasad”.
+- Hooki Claude Code wymagają `jq`.
